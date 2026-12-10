@@ -271,7 +271,15 @@ export class AiService {
     });
   }
 
-  /** Create-or-replace an agent by id (`PUT`). Takes the agent write shape. */
+  /**
+   * Create-or-replace an agent by id (`PUT`). Takes the agent write shape.
+   *
+   * `llmConfig.additionalParams` accepts only the top-level keys its provider
+   * allows (see `docs/ai.md`); any other key answers `400`. An agent read with
+   * {@link AiService.getAgent} can still carry keys stored before that limit — those are
+   * ignored at run time, but sending them back unchanged answers `400`, so
+   * remove them from `additionalParams` before writing the agent.
+   */
   async upsertAgent(id: string, agent: AgentInput, auth: AuthContext = SERVICE): Promise<Agent> {
     return this.ctx.http.request<Agent>({
       method: "PUT",

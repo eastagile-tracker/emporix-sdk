@@ -65,6 +65,38 @@ const found = await client.ai.searchAgents({ q: "support" });
 await client.ai.deleteAgent("support-bot", undefined, { force: true });
 ```
 
+### `llmConfig.additionalParams` keys are validated per provider
+
+`additionalParams` passes extra model options (for example
+`{ reasoning_effort: "medium" }`) through to the model. The ai-service spec
+vendored on 2026-12-10 limits it to these **top-level** keys per provider:
+
+| `provider` | Accepted top-level keys |
+|---|---|
+| `openai`, `emporix_openai` | `temperature`, `top_p`, `max_tokens`, `max_completion_tokens`, `frequency_penalty`, `presence_penalty`, `seed`, `stop`, `logit_bias`, `logprobs`, `top_logprobs`, `reasoning`, `reasoning_effort`, `verbosity`, `truncation`, `store`, `include`, `service_tier` |
+| `anthropic` | `temperature`, `top_p`, `top_k`, `max_tokens`, `stop_sequences`, `thinking`, `effort`, `betas`, `inference_geo` |
+| `google` | `temperature`, `top_p`, `top_k`, `max_output_tokens`, `max_tokens`, `frequency_penalty`, `presence_penalty`, `seed`, `stop`, `safety_settings`, `thinking_budget`, `thinking_level`, `thinking_config`, `include_thoughts`, `media_resolution` |
+| `self_hosted_ollama`, `self_hosted_vllm` | any key |
+
+- Only top-level keys are checked; whatever sits inside `thinking`,
+  `thinking_config` or `reasoning` is passed to the model as given.
+- Any other top-level key answers **`400`**. The error details name the
+  `llmConfig.additionalParams` field, the rejected keys and the accepted ones.
+  The SDK type is still `{ [key: string]: unknown }`, so the compiler does not
+  catch this.
+- An agent stored before the limit can still carry keys its provider does not
+  accept. They are ignored when the agent runs, but an update that keeps them
+  answers `400`. Read-modify-write code (`getAgent` → `upsertAgent`) must drop
+  those keys from `additionalParams` in the same request:
+
+```ts
+const ALLOWED = new Set(["temperature", "top_p", "max_tokens", "reasoning_effort" /* … per provider */]);
+const current = await client.ai.getAgent("support-bot");
+const params = current.llmConfig?.additionalParams ?? {};
+const cleaned = Object.fromEntries(Object.entries(params).filter(([k]) => ALLOWED.has(k)));
+// …build the AgentInput with llmConfig.additionalParams = cleaned, then upsertAgent
+```
+
 ## Agentic chat
 
 Both chat endpoints **return arrays** — the SDK preserves them verbatim.

@@ -5,6 +5,36 @@ folded into this SDK, and when. The machine-readable companion is
 `packages/sdk/specs/.sync-manifest.json` (per-service `sha256` + `fetchedAt`); run
 `pnpm -F @viu/emporix-sdk fetch:specs` to see `changed since last vendored: …`.
 
+## 2026-12-10 — ai-service: `additionalParams` keys validated per provider
+
+Vendored by the daily sync in viuteam/emporix-sdk#502 (ai-service only).
+**0 new endpoints, 0 removed, 0 newly deprecated**, measured by mapping
+operations on path literal
+(`node .claude/skills/emporix-api-sync/scripts/coverage.mjs`). The only
+uncovered operations are the documented exclusions.
+
+The spec diff is description text only: no schema, type or path changed.
+No entry for it on <https://developer.emporix.io/changelog> yet.
+
+### Fields
+
+None.
+
+### Behaviour
+
+- **ai-service** — agent `llmConfig.additionalParams` (request,
+  `LlmConfigRequest`): only a per-provider list of top-level keys is accepted;
+  any other top-level key answers `400`, naming the rejected and the accepted
+  keys. Nested keys (inside `thinking`, `thinking_config`, `reasoning`) are not
+  checked. `self_hosted_ollama` / `self_hosted_vllm` accept any key. The list
+  is in [ai.md](./ai.md#llmconfigadditionalparams-keys-are-validated-per-provider).
+- **ai-service** — agent `llmConfig.additionalParams` (response,
+  `LlmConfigResponse`): a stored agent can hold keys saved before the limit.
+  They are ignored at run time, but an update that keeps them answers `400`,
+  so a `getAgent` → `upsertAgent` round trip breaks for such agents unless the
+  caller drops those keys. Documented on `AiService.upsertAgent`; unverified
+  against a live tenant.
+
 ## 2026-12-09 — order-v2 transitions, search `queries`, schema restructuring in 13 specs
 
 Vendored by the daily sync in viuteam/emporix-sdk#499 (ai-service, configuration,
